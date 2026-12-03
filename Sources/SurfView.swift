@@ -596,7 +596,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
         let titleW = W * (small ? 1 : 0.6) - (small ? 200 : 0)
         // the title's middle on the title's line, halfway between the top and the page
-        let ty = small ? 22 - 12 : Spacing.band(H) - 12
+        let ty = small ? 22 - 12 : Spacing.titleLine(H) - 12
         let titleFrame = NSRect(x: (W - titleW) / 2, y: ty, width: titleW, height: 24)
         if let from = riseFrom, !titleButton.isHidden, !reduceMotion {
             // from where the words were typed, up to their place, as the results come in under them
@@ -615,7 +615,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
             riseFrom = nil
             titleButton.frame = titleFrame
         }
-        let py = H - (small ? 22 : Spacing.band(H)) - 12
+        let py = (small ? H - 22 : Spacing.footLine(H)) - 12
         let pw = min(W * 0.7 - 120, max(40, attributed(pathButton.word, Fonts.words(16)).size().width + 8))
         pathButton.frame = NSRect(x: (W - pw) / 2, y: py, width: pw, height: 24)
         let gap: CGFloat = small ? 24 : 64
