@@ -579,8 +579,8 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
         // the tabs' dashes on the buttons' columns too
         let colTop = Spacing.innerTop(H) + 135
-        left.frame = NSRect(x: Spacing.column(W) - 29, y: colTop, width: 58, height: max(0, H - 2 * colTop))
-        right.frame = NSRect(x: W - Spacing.column(W) - 29, y: colTop, width: 58, height: max(0, H - 2 * colTop))
+        left.frame = Spacing.side(NSRect(x: Spacing.column(W) - 29, y: colTop, width: 58, height: max(0, H - 2 * colTop)), W)
+        right.frame = Spacing.side(NSRect(x: W - Spacing.column(W) - 29, y: colTop, width: 58, height: max(0, H - 2 * colTop)), W)
         left.isHidden = !sides
         right.isHidden = !sides
 
