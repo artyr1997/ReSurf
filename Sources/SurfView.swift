@@ -66,7 +66,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         nova.action = { [weak self] in self?.newTab() }
         nova.title = "New tab (⌘T)"
         info.action = { [weak self] in self?.openInfo() }
-        info.title = "Info (⌘I)"
+        info.title = "Info (⌘⇧I)"
         favo.action = { [weak self] in self?.toggleFavorite(self?.active) }
         favo.title = "Favourite (⌘D)"
         fullButton.action = { [weak self] in self?.toggleFull() }
@@ -76,6 +76,12 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         addSubview(card)
         addSubview(stage)
         for b in [nova, info, favo, fullButton] { addSubview(b) }
+        Hints.mark(left, "Favourites", "Your favourite tabs, a dash each, the one shown longer. A click shows one; ⌘D makes the tab a favourite.")
+        Hints.mark(right, "Tabs", "Your other tabs, a dash each. A click shows one; ⌘T a new one, ⌃Tab the next.")
+        Hints.mark(titleButton, "Title", "The page's name. A click writes another address in its place.")
+        Hints.mark(pathButton, "Address", "Where the page is. < and > back and forward (⌘[ ⌘]).")
+        Hints.mark(search, "Search", "Words to look for, or an address.")
+        Hints.mark(marks, "Focus", "The diamond: this window has the focus. P: pinned to its place (⌃⌥P).")
         left.pick = { [weak self] id in self?.activate(id) }
         left.actions = { [weak self] id in self?.openActions(id) }
         right.pick = left.pick
@@ -788,7 +794,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 }
 
 /// a column of tabs as ReDesk's wallpapers: a dash each, the open one long and strong, the others short and faint
-final class Dashes: Flipped {
+final class Dashes: Flipped, HintShaped {
     let scroll = FadeScroll()
     private let doc = DashDoc()
     var items: [(id: Int, title: String, on: Bool, loading: Bool)] = [] { didSet { relayout() } }
@@ -838,6 +844,13 @@ final class Dashes: Flipped {
     private var top: CGFloat { max(12, (doc.bounds.height - CGFloat(items.count) * 16) / 2) }
 
     func rect(_ i: Int) -> NSRect { NSRect(x: 0, y: top + CGFloat(i) * 16, width: doc.bounds.width, height: 16) }
+
+    /// the dashes, for the hints' frame
+    var hintRect: NSRect {
+        guard !items.isEmpty else { return .zero }
+        let r = convert(rect(0).union(rect(items.count - 1)), from: doc).intersection(bounds)
+        return NSRect(x: r.midX - 14, y: r.minY, width: 28, height: r.height)
+    }
 
     func index(_ p: NSPoint) -> Int? {
         let i = Int(floor((p.y - top) / 16))
