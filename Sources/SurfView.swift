@@ -59,6 +59,10 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        // the words' size changed (⌘= / ⌘-): every page as big
+        NotificationCenter.default.addObserver(forName: Scale.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.tabs.forEach { $0.web?.pageZoom = Scale.text }
+        }
         nova.action = { [weak self] in self?.newTab() }
         nova.title = "New tab (⌘T)"
         info.action = { [weak self] in self?.openInfo() }

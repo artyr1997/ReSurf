@@ -120,6 +120,8 @@ enum Engine {
         web.customUserAgent = agent
         web.allowsBackForwardNavigationGestures = true
         web.allowsMagnification = true
+        // the words' size (⌘= / ⌘-) the page's too
+        web.pageZoom = Scale.text
         // clear where the page paints nothing: the card (or, for search results, the glass) shows
         web.setValue(false, forKey: "drawsBackground")
         if let rules { content.add(rules) } else { waiting.append(web) }
