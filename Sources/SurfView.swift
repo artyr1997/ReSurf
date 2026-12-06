@@ -81,7 +81,6 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         Hints.mark(titleButton, "Title", "The page's name. A click writes another address in its place.")
         Hints.mark(pathButton, "Address", "Where the page is. < and > back and forward (⌘[ ⌘]).")
         Hints.mark(search, "Search", "Words to look for, or an address.")
-        Hints.mark(marks, "Focus", "The diamond: this window has the focus. P: pinned to its place (⌃⌥P).")
         left.pick = { [weak self] id in self?.activate(id) }
         left.actions = { [weak self] id in self?.openActions(id) }
         right.pick = left.pick
