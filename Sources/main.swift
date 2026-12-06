@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Spacing.start()
         Arrange.start()
         Hints.start()
+        Ties.start()
         // keys of one's own, as set in ReDesk's keys popup (⌘/)
         OwnKeys.start(app: "ReSurf", standard: [
             "newWindow": .init(45, "n"), "newTab": .init(17, "t"), "address": .init(37, "l"),

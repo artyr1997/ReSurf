@@ -45,6 +45,21 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     private var saving: DispatchWorkItem?
     private var observers: [Int: [NSKeyValueObservation]] = [:]
     var pinned = false { didSet { marks.pinned = pinned } }
+    /// joined to another window (Monolith): no side buttons, no tabs' dashes
+    var joined = false { didSet { if joined != oldValue { needsLayout = true } } }
+    /// search results shown (Monolith: the list whose links open beside it)
+    var showsResults: Bool { results }
+
+    /// Monolith: a page opened from the window beside, in the tab shown here (a new one if none is)
+    func visit(_ url: String) {
+        if let c = current, !searching {
+            c.url = url
+            if let u = URL(string: url) { page(c).load(URLRequest(url: u)) }
+            activate(c.id, takeKeys: false)
+        } else {
+            openTab(url)
+        }
+    }
 
     private var favorites: [Tab] { tabs.filter(\.favorite) }
     private var others: [Tab] { tabs.filter { !$0.favorite } }
@@ -462,7 +477,9 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
     // links that want a new window (target=_blank, window.open) open as a new tab
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let u = action.request.url?.absoluteString, !u.isEmpty, u != "about:blank" { openTab(u) }
+        if let u = action.request.url?.absoluteString, !u.isEmpty, u != "about:blank" {
+            if Ties.sends(self), let other = Ties.partner(of: self) { other.visit(u) } else { openTab(u) }
+        }
         return nil
     }
 
@@ -497,6 +514,18 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         panel.canChooseDirectories = parameters.allowsDirectories
         guard let w = window else { return completionHandler(nil) }
         panel.beginSheetModal(for: w) { completionHandler($0 == .OK ? panel.urls : nil) }
+    }
+
+    // Monolith: a link followed in the list (search results; else the first window) opens in the window beside
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if webView === current?.web, action.targetFrame?.isMainFrame ?? true, let url = action.request.url,
+           ["http", "https"].contains(url.scheme ?? ""), !Address.isSearch(url.absoluteString),
+           action.navigationType == .linkActivated || (results && action.navigationType == .other && !(url.host ?? "").contains("google")),
+           Ties.sends(self), let other = Ties.partner(of: self) {
+            other.visit(url.absoluteString)
+            return decisionHandler(.cancel)
+        }
+        decisionHandler(.allow)
     }
 
     // a file the page can't show: downloaded into Downloads
@@ -568,7 +597,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
     override func layout() {
         super.layout()
-        let sides = !small && !fullShown
+        let sides = !small && !fullShown && !joined
         nova.top = true
         favo.top = true
         fullButton.top = true
