@@ -31,7 +31,6 @@
 - **Favourites**: Kept in their places, a click away.
 - **No ads**: Blocked, built in: nothing to install.
 - **Full page**: The page fills the window; a film fills the page.
-- **Monolith**: with re: desk's Monolith (⌃⌥-), two ReSurf windows side by side become one: the search results beside the page; a result clicked opens beside them.
 
 ## Part of re: space
 
