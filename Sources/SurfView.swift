@@ -754,6 +754,8 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
             if let keys = popupKeys, keys(e) { return true }
             return true
         }
+        // the page filling the window: Esc brings the rest back
+        if fullShown, e.keyCode == 53, mods.isEmpty, !inPlace.editing, !search.editing { toggleFull(); return true }
         let arrows: [UInt16: String] = [125: "ArrowDown", 126: "ArrowUp", 123: "ArrowLeft", 124: "ArrowRight"]
         // ⇧ + arrows walk the tabs (in a page, page.js tells of them)
         if mods == .shift, let a = arrows[e.keyCode], !(window?.firstResponder is WKWebView) {
