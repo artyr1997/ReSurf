@@ -17,13 +17,11 @@
 	const line = 'rgba(255, 255, 255, 0.18)';
 	// icon fonts keep their letters (else their glyphs turn into words)
 	const notIcon = ':not([class*="icon" i]):not([class*="fa-"]):not([class*="fa "]):not([class*="material" i]):not([class*="symbol" i]):not([class*="glyph" i])';
-	// the rules, for the page (P: its root, with an id's weight, stronger than the site's own) and for the parts
-	// a site keeps in shadow roots (P: :host), which the page's rules don't reach
-	const rules = (P) => `
+	const css = `
 		@import url('https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@300;400;500;700&display=swap');
-		${P} { color-scheme: dark !important; }
-		${P}, ${P} body { background: transparent !important; }
-		${P} *, ${P} *::before, ${P} *::after {
+		html.resurf-review:not(#re-0) { color-scheme: dark !important; }
+		html.resurf-review:not(#re-0), html.resurf-review:not(#re-0) body { background: transparent !important; }
+		html.resurf-review:not(#re-0) *, html.resurf-review:not(#re-0) *::before, html.resurf-review:not(#re-0) *::after {
 			background-color: transparent !important;
 			box-shadow: none !important; text-shadow: none !important;
 			border-radius: 0 !important;
@@ -33,78 +31,44 @@
 			text-decoration-color: ${quiet} !important;
 			scrollbar-color: ${quiet} transparent;
 		}
-		${P} *${notIcon} {
+		html.resurf-review:not(#re-0) *${notIcon} {
 			font-family: 'M PLUS 1p', 'Hiragino Sans', -apple-system, sans-serif !important;
 			-webkit-font-smoothing: antialiased;
 		}
-		${P} :is(pre, code, kbd, samp, tt, pre *, code *) { font-family: ui-monospace, Menlo, monospace !important; }
+		html.resurf-review:not(#re-0) :is(pre, code, kbd, samp, tt, pre *, code *) { font-family: ui-monospace, Menlo, monospace !important; }
 		/* gradients and colour washes drawn as backgrounds: gone (pictures given as backgrounds stay) */
-		${P} [data-re-wash] { background-image: none !important; }
-		${P} [data-re-wash-before]::before, ${P} [data-re-wash-after]::after { background-image: none !important; }
+		html.resurf-review:not(#re-0) [data-re-wash] { background-image: none !important; }
+		html.resurf-review:not(#re-0) [data-re-wash-before]::before, html.resurf-review:not(#re-0) [data-re-wash-after]::after { background-image: none !important; }
 		/* the lines the site drew (only those it shows): faint white */
 		/* what floats over the page (bars kept in sight, menus, notices): on the paper, so the words under it
 		   don't show through */
-		${P} [data-re-float] {
-			background-color: rgba(26, 27, 30, 0.96) !important;
-		}
-		${P} [data-re-line] { border-color: ${line} !important; }
+		html.resurf-review:not(#re-0) [data-re-float] { background-color: rgba(31, 32, 35, 0.97) !important; }
+		html.resurf-review:not(#re-0) [data-re-line] { border-color: ${line} !important; }
 		/* icons drawn as a colour through a mask: the colour is the ink */
-		${P} [data-re-mask] { background-color: ${ink} !important; }
-		${P} [data-re-mask-before]::before, ${P} [data-re-mask-after]::after { background-color: ${ink} !important; }
+		html.resurf-review:not(#re-0) [data-re-mask] { background-color: ${ink} !important; }
+		html.resurf-review:not(#re-0) [data-re-mask-before]::before, html.resurf-review:not(#re-0) [data-re-mask-after]::after { background-color: ${ink} !important; }
 		/* the quieter words: fainter, as the Re apps' secondary ones */
-		${P} [data-re-quiet] { color: ${quiet} !important; }
-		${P} a { text-decoration-thickness: 1px !important; text-underline-offset: 0.2em; }
-		${P} a:hover { text-decoration-line: underline !important; }
-		${P} ::selection { background: rgba(255, 255, 255, 0.25) !important; }
+		html.resurf-review:not(#re-0) [data-re-quiet] { color: ${quiet} !important; }
+		html.resurf-review:not(#re-0) a { text-decoration-thickness: 1px !important; text-underline-offset: 0.2em; }
+		html.resurf-review:not(#re-0) a:hover { text-decoration-line: underline !important; }
+		html.resurf-review:not(#re-0) ::selection { background: rgba(255, 255, 255, 0.25) !important; }
 		/* pictures: square, plain, as they are */
-		${P} :is(img, picture, video, canvas, iframe, figure, image) {
+		html.resurf-review:not(#re-0) :is(img, picture, video, canvas, iframe, figure, image) {
 			border-radius: 0 !important; filter: none !important; box-shadow: none !important; mix-blend-mode: normal !important;
 		}
 		/* drawn icons: in the ink (only those that ask for a fill or a line; the rest keep theirs) */
-		${P} svg { color: ${ink} !important; }
-		${P} svg:not([fill]) { fill: currentColor; }
-		${P} svg [fill]:not([fill="none"]) { fill: currentColor !important; }
-		${P} svg [stroke]:not([stroke="none"]) { stroke: currentColor !important; }
+		html.resurf-review:not(#re-0) svg { color: ${ink} !important; }
+		html.resurf-review:not(#re-0) svg:not([fill]) { fill: currentColor; }
+		html.resurf-review:not(#re-0) svg [fill]:not([fill="none"]) { fill: currentColor !important; }
+		html.resurf-review:not(#re-0) svg [stroke]:not([stroke="none"]) { stroke: currentColor !important; }
 		/* the fields and buttons: a thin line round them, nothing filled */
-		${P} :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select) {
+		html.resurf-review:not(#re-0) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select) {
 			background: transparent !important; border: 1px solid ${quiet} !important; appearance: none !important;
 		}
-		${P} hr { border: 0 !important; border-top: 1px solid ${line} !important; background: none !important; }
+		html.resurf-review:not(#re-0) hr { border: 0 !important; border-top: 1px solid ${line} !important; background: none !important; }
 	`;
-	const css = rules('html.resurf-review:not(#re-0)');
-	const shadowCss = rules(':host').replace(/@import[^;]*;/, '');
 
 	let style = null;
-	let shadowSheet = null;
-	const shadows = new Set();
-	// backgrounds taken away in the element's own style (stronger than any rule, layered ones too), each with
-	// what it was, to be given back
-	const cleared = new Map();
-	const restore = () => {
-		for (const [el, [value, priority]] of cleared) {
-			if (value) el.style.setProperty('background-color', value, priority); else el.style.removeProperty('background-color');
-		}
-		cleared.clear();
-	};
-	/** every element, those inside shadow roots too (each shadow root given our rules) */
-	const everything = () => {
-		const out = [];
-		const walk = (root) => {
-			for (const el of root.querySelectorAll('*')) {
-				out.push(el);
-				if (el.shadowRoot) {
-					if (!shadows.has(el.shadowRoot)) {
-						if (!shadowSheet) { shadowSheet = new CSSStyleSheet(); shadowSheet.replaceSync(shadowCss); }
-						el.shadowRoot.adoptedStyleSheets = [...el.shadowRoot.adoptedStyleSheets, shadowSheet];
-						shadows.add(el.shadowRoot);
-					}
-					walk(el.shadowRoot);
-				}
-			}
-		};
-		walk(document.body);
-		return out;
-	};
 	let done = new WeakSet();
 	let on = false;
 	let queued = false;
@@ -122,7 +86,7 @@
 
 	/** what the page itself painted behind an element: the nearest background that isn't see-through */
 	const ground = (el, read) => {
-		for (let e = el; e && e.nodeType === 1; e = e.parentElement || e.getRootNode()?.host) {
+		for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
 			const bg = read(e).backgroundColor;
 			const lum = luminance(bg);
 			if (lum && lum.a > 0.5) return lum.l;
@@ -137,11 +101,9 @@
 		if (full === true) done = new WeakSet();
 		if (!on || !style || !document.body) return;
 		const fresh = [];
-		for (const el of everything()) if (!done.has(el)) fresh.push(el);
+		for (const el of document.body.querySelectorAll('*')) if (!done.has(el)) fresh.push(el);
 		if (!fresh.length) return;
 		style.disabled = true;
-		if (shadowSheet) shadowSheet.disabled = true;
-		if (full === true) restore();
 		const cache = new Map();
 		const read = (e) => {
 			let s = cache.get(e);
@@ -153,25 +115,17 @@
 		const floats = (el) => {
 			const path = [];
 			let found = false;
-			for (let e = el; e && e.nodeType === 1 && e !== document.body; e = e.parentElement || e.getRootNode()?.host) {
+			for (let e = el; e && e.nodeType === 1 && e !== document.body; e = e.parentElement) {
 				if (floating.has(e)) { found = floating.get(e); break; }
 				path.push(e);
 				const st = read(e);
-				if (st.position === 'fixed' || st.position === 'sticky'
-					|| e.getAttribute('role') === 'dialog' || e.getAttribute('aria-modal') === 'true' || e.tagName === 'DIALOG') {
-					// a bar, a menu, a notice: over part of the page; one as big as half of it is the page's own
-					// frame (as a mail app's), not something over it
-					const r = e.getBoundingClientRect();
-					found = r.width * r.height > 0 && r.width * r.height < 0.5 * innerWidth * innerHeight;
-					if (found) break;
-				}
+				if (st.position === 'fixed' || st.position === 'sticky' || (st.position === 'absolute' && parseInt(st.zIndex) > 0)
+					|| e.getAttribute('role') === 'dialog' || e.getAttribute('aria-modal') === 'true' || e.tagName === 'DIALOG') { found = true; break; }
 			}
 			for (const e of path) floating.set(e, found);
 			return found;
 		};
 		const marks = [];
-		const clear = [];
-		const floaters = new Set();
 		const mark = (el, name) => marks.push([el, name]);
 		const gradient = (image) => image && image !== 'none' && !/url\(/.test(image);
 		const masked = (st) => (st.webkitMaskImage && st.webkitMaskImage !== 'none') || (st.maskImage && st.maskImage !== 'none');
@@ -188,12 +142,7 @@
 			}
 			// floating over the page on a ground of its own
 			const bg = luminance(s.backgroundColor);
-			// (only the outermost: one glass, not one on another)
-			if (bg && bg.a > 0.5 && floats(el)) {
-				let inside = false;
-				for (let up = el.parentElement; up; up = up.parentElement) if (floaters.has(up)) { inside = true; break; }
-				if (!inside) { floaters.add(el); mark(el, 'data-re-float'); }
-			} else if (bg && bg.a > 0 && !masked(s)) clear.push(el);
+			if (bg && bg.a > 0.5 && floats(el)) mark(el, 'data-re-float');
 			// a line the site shows (not one it left see-through)
 			for (const edge of ['Top', 'Right', 'Bottom', 'Left']) {
 				const c = luminance(s['border' + edge + 'Color']);
@@ -211,12 +160,6 @@
 			if (contrast < 0.55 || size < 12.5) mark(el, 'data-re-quiet');
 		}
 		style.disabled = false;
-		if (shadowSheet) shadowSheet.disabled = false;
-		for (const el of clear) {
-			if (cleared.has(el)) continue;
-			cleared.set(el, [el.style.getPropertyValue('background-color'), el.style.getPropertyPriority('background-color')]);
-			el.style.setProperty('background-color', 'transparent', 'important');
-		}
 		if (full === true) for (const el of fresh) for (const name of [...el.getAttributeNames()]) if (name.startsWith('data-re-')) el.removeAttribute(name);
 		for (const [el, name] of marks) el.setAttribute(name, '');
 	}
@@ -245,18 +188,10 @@
 			const again = () => pass(true);
 			addEventListener('load', () => { again(); setTimeout(again, 1500); setTimeout(again, 4000); });
 			if (document.readyState === 'complete') { setTimeout(again, 300); setTimeout(again, 1500); }
-			// what comes inside shadow roots isn't seen coming: looked for now and then
-			clearInterval(window.__resurfReviewTick);
-			window.__resurfReviewTick = setInterval(() => pass(), 2000);
 		} else {
 			observer.disconnect();
-			clearInterval(window.__resurfReviewTick);
 			root.classList.remove('resurf-review');
 			style?.remove();
-			restore();
-			for (const sr of shadows) sr.adoptedStyleSheets = sr.adoptedStyleSheets.filter((x) => x !== shadowSheet);
-			shadows.clear();
-			done = new WeakSet();
 		}
 	}
 
