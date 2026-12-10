@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "closeTab": .init(13, "w", [.command, .shift]), "nextTab": .init(48, "\t", .control), "tabUp": .init(126, "\u{F700}", .shift),
             "tabDown": .init(125, "\u{F701}", .shift), "back": .init(33, "["), "forward": .init(30, "]"),
             "reload": .init(15, "r"), "favourite": .init(2, "d"), "video": .init(3, "f"),
-            "pageFull": .init(3, "f", [.command, .shift]), "info": .init(34, "i", [.command, .shift]), "left": .init(123, "\u{F702}", []),
+            "pageFull": .init(3, "f", [.command, .shift]), "info": .init(34, "i", [.command, .shift]), "review": .init(15, "r", [.command, .shift]), "left": .init(123, "\u{F702}", []),
             "right": .init(124, "\u{F703}", []), "up": .init(126, "\u{F700}", []), "down": .init(125, "\u{F701}", []),
             "enter": .init(36, "\r", []),
         ])
@@ -111,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item(view, "Video Fills the Page", "video", "f")
         view.addItem(.separator())
         item(view, "Page Fills the Window", "full", "f", [.command, .shift])
+        item(view, "Review", "review", "r", [.command, .shift])
         item(view, "Info", "info", "i", [.command, .shift])
         bar.addItem(withTitle: "View", action: nil, keyEquivalent: "").submenu = view
 

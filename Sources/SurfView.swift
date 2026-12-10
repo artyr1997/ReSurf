@@ -452,6 +452,14 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         })
     }
 
+    /// REVIEW (⌘⇧R): every page, in every window, in the ReSurf look (review.js): as the site laid it out, on
+    /// the glass, in the desk's white ink and M PLUS 1p, nothing filled, pictures square
+    func toggleReview() {
+        let all = NSApp.windows.compactMap { ($0 as? SurfWindow)?.main }
+        Engine.setReview(!Engine.review, in: all.flatMap { $0.tabs.compactMap(\.web) })
+        all.forEach { $0.apply() }
+    }
+
     // ── what a page says ──
 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -558,8 +566,8 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         if inPlaceTop == false { pathButton.isHidden = true }
         back.alphaValue = 0.6
         forward.alphaValue = 0.6
-        // search results lie on the glass itself: no card
-        card.isHidden = results
+        // search results lie on the glass itself, and every page in REVIEW: no card
+        card.isHidden = results || Engine.review
         favo.enabled = true
         favo.chosen = c.favorite
     }
@@ -675,7 +683,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         let shortcuts: [(String, String)] = [
             ("⌘ N", "New window (its own tabs)"), ("⌘ T", "New tab"), ("⌘ L", "Edit address"), ("⌘ ⇧ W", "Close tab"),
             ("⌘ D", "Favourite"), ("⌘ [ / ⌘ ]", "Back / forward"), ("⌘ R", "Reload"), ("⌘ F", "Video fills the page"),
-            ("⇧ ↑ / ⇧ ↓", "Previous / next tab"), ("⇧ ← / ⇧ →", "Favourites / other tabs"), ("⌘ ⇧ F", "Page fills the window"),
+            ("⇧ ↑ / ⇧ ↓", "Previous / next tab"), ("⇧ ← / ⇧ →", "Favourites / other tabs"), ("⌘ ⇧ F", "Page fills the window"), ("⌘ ⇧ R", "Review: any page in this look"),
             ("⌘ I", "Info"), ("Right click", "Tab actions"),
         ]
         let rows = shortcuts.map { k, d -> [NSView] in
@@ -743,6 +751,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         case "reload": current?.web?.reload()
         case "video": current?.web?.evaluateJavaScript("window.__resurfVideo?.()")
         case "full": toggleFull()
+        case "review": toggleReview()
         case "info": openInfo()
         default: break
         }
