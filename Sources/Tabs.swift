@@ -67,31 +67,8 @@ enum Engine {
             WKUserScript(source: script("page"), injectionTime: .atDocumentStart, forMainFrameOnly: true),
             // Google's results in the ReSurf look
             WKUserScript(source: search, injectionTime: .atDocumentStart, forMainFrameOnly: true),
-            // REVIEW: any page in the ReSurf look (as the flag before it says)
-            WKUserScript(source: script("review"), injectionTime: .atDocumentStart, forMainFrameOnly: true),
         ]
     }()
-
-    /// REVIEW (⌘⇧R): every page in the ReSurf look; kept between launches
-    static var review = UserDefaults.standard.bool(forKey: "review")
-
-    /// what a page is given as it loads: the scripts, REVIEW's flag before them
-    private static func load(_ content: WKUserContentController) {
-        content.addUserScript(WKUserScript(source: "window.__resurfReviewOn = \(review);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        for s in scripts { content.addUserScript(s) }
-    }
-
-    /// REVIEW on or off: the pages shown now turn at once, the ones loading later start so
-    static func setReview(_ on: Bool, in pages: [WKWebView]) {
-        review = on
-        UserDefaults.standard.set(on, forKey: "review")
-        for w in pages {
-            let content = w.configuration.userContentController
-            content.removeAllUserScripts()
-            load(content)
-            w.evaluateJavaScript("window.__resurfReview?.(\(on))") { _, _ in }
-        }
-    }
 
     static var rules: WKContentRuleList?
     private static var waiting: [WKWebView] = []
@@ -136,7 +113,7 @@ enum Engine {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.mediaTypesRequiringUserActionForPlayback = []
         let content = WKUserContentController()
-        load(content)
+        for s in scripts { content.addUserScript(s) }
         content.add(WeakHandler(handler), name: "resurf")
         config.userContentController = content
         let web = WKWebView(frame: .zero, configuration: config)
