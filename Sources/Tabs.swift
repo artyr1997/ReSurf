@@ -68,7 +68,7 @@ enum Engine {
             // Google's results in the ReSurf look
             WKUserScript(source: search, injectionTime: .atDocumentStart, forMainFrameOnly: true),
             // REVIEW: any page in the ReSurf look (as the flag before it says)
-            WKUserScript(source: script("review"), injectionTime: .atDocumentStart, forMainFrameOnly: true),
+            WKUserScript(source: script("review"), injectionTime: .atDocumentStart, forMainFrameOnly: false),
         ]
     }()
 
@@ -77,7 +77,7 @@ enum Engine {
 
     /// what a page is given as it loads: the scripts, REVIEW's flag before them
     private static func load(_ content: WKUserContentController) {
-        content.addUserScript(WKUserScript(source: "window.__resurfReviewOn = \(review);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.addUserScript(WKUserScript(source: "window.__resurfReviewOn = \(review);", injectionTime: .atDocumentStart, forMainFrameOnly: false))
         for s in scripts { content.addUserScript(s) }
     }
 
