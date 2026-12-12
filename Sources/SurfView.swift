@@ -771,9 +771,11 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         // the page filling the window: Esc brings the rest back
         if fullShown, e.keyCode == 53, mods.isEmpty, !inPlace.editing, !search.editing { toggleFull(); return true }
         let arrows: [UInt16: String] = [125: "ArrowDown", 126: "ArrowUp", 123: "ArrowLeft", 124: "ArrowRight"]
-        // ⇧ + arrows walk the tabs (in a page, page.js tells of them)
-        if mods == .shift, let a = arrows[e.keyCode], !(window?.firstResponder is WKWebView) {
-            walk(a, takeKeys: false)
+        // ⇧ + arrows walk the tabs, taken here before any page sees them: a page busy loading (its scripts
+        // running) never holds them up. Walked from a page, the next page gets the keyboard.
+        if mods == .shift, let a = arrows[e.keyCode] {
+            let inPage = (window?.firstResponder as? NSView).map { r in tabs.contains { $0.web.map { r.isDescendant(of: $0) } ?? false } } ?? false
+            walk(a, takeKeys: inPage)
             return true
         }
         // on the Search page with no cursor yet: the first letter typed puts it there, and goes in
