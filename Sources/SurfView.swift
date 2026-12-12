@@ -42,6 +42,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     private var popup: Popup?
     private var popupKeys: ((NSEvent) -> Bool)?
     private var sleeper: Timer?
+    private var listener: Timer?
     private var saving: DispatchWorkItem?
     private var observers: [Int: [NSKeyValueObservation]] = [:]
     var pinned = false { didSet { marks.pinned = pinned } }
@@ -142,6 +143,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         apply()
         // every minute: the tabs left alone half an hour sleep
         sleeper = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.sleepTabs() }
+        listener = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.listen() }
     }
 
     private func keep() {
@@ -216,6 +218,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         w.removeFromSuperview()
         tab.web = nil
         tab.loading = false
+        tab.playing = false
     }
 
     /// Tabs left alone half an hour give their page back; never the one on screen, nor one that plays sound
@@ -230,6 +233,17 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
                 self.drop(tab)
             }
         }
+    }
+
+    /// Which pages make sound now: WebKit's own word for it (what Safari's speaker shows), asked of each
+    /// awake page; a change redraws the dashes.
+    private func listen() {
+        var any = false
+        for tab in tabs {
+            let now = (tab.web?.value(forKey: "_isPlayingAudio") as? Bool) ?? false
+            if now != tab.playing { tab.playing = now; any = true }
+        }
+        if any { refreshDashes() }
     }
 
     private func changed(_ tab: Tab) {
@@ -519,8 +533,8 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
     private func refreshDashes() {
         if let c = current { lastIn[c.favorite] = c.id }
-        left.items = favorites.map { ($0.id, $0.title.isEmpty ? Address.host($0.url) : $0.title, $0.id == active && !searching, $0.loading) }
-        right.items = others.map { ($0.id, $0.title.isEmpty ? Address.host($0.url) : $0.title, $0.id == active && !searching, $0.loading) }
+        left.items = favorites.map { ($0.id, $0.title.isEmpty ? Address.host($0.url) : $0.title, $0.id == active && !searching, $0.loading, $0.playing) }
+        right.items = others.map { ($0.id, $0.title.isEmpty ? Address.host($0.url) : $0.title, $0.id == active && !searching, $0.loading, $0.playing) }
     }
 
     private func refreshPage() {
@@ -797,7 +811,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 final class Dashes: Flipped, HintShaped {
     let scroll = FadeScroll()
     private let doc = DashDoc()
-    var items: [(id: Int, title: String, on: Bool, loading: Bool)] = [] { didSet { relayout() } }
+    var items: [(id: Int, title: String, on: Bool, loading: Bool, playing: Bool)] = [] { didSet { relayout() } }
     var pick: ((Int) -> Void)?
     var actions: ((Int) -> Void)?
     var hover: Int? { didSet { doc.needsDisplay = true } }
@@ -826,8 +840,8 @@ final class Dashes: Flipped, HintShaped {
         for (i, item) in items.enumerated() { doc.addToolTip(rect(i), owner: item.title as NSString, userData: nil) }
         doc.needsDisplay = true
         scroll.update()
-        // a page loading: its dash breathes
-        let any = items.contains { $0.loading }
+        // a page loading: its dash breathes; one making sound: its dash a moving wave
+        let any = items.contains { $0.loading || $0.playing }
         if any && breathe == nil {
             breathe = Timer.scheduledTimer(withTimeInterval: 1 / 20, repeats: true) { [weak self] _ in
                 guard let self else { return }
@@ -863,6 +877,22 @@ final class Dashes: Flipped, HintShaped {
             let w: CGFloat = item.on ? 20 : hover == i ? 14 : 10
             var alpha: CGFloat = item.on ? 0.5 : hover == i ? 0.4 : 0.25
             if item.loading { alpha *= 0.35 + 0.65 * (0.5 + 0.5 * cos(phase * 2 * .pi)) }
+            if item.playing {
+                // the dash as a wave, a crest and a half along it, running sideways as the sound plays
+                let wave = NSBezierPath()
+                let steps = Int(w * 2)
+                for s in 0...steps {
+                    let x = r.midX - w / 2 + w * CGFloat(s) / CGFloat(steps)
+                    let y = r.midY + 2 * sin((x - r.midX) / w * 3 * .pi - phase * 2 * .pi)
+                    s == 0 ? wave.move(to: NSPoint(x: x, y: y)) : wave.line(to: NSPoint(x: x, y: y))
+                }
+                wave.lineWidth = 1.6
+                wave.lineCapStyle = .round
+                wave.lineJoinStyle = .round
+                NSColor(white: 1, alpha: alpha).setStroke()
+                wave.stroke()
+                continue
+            }
             NSColor(white: 1, alpha: alpha).setFill()
             NSBezierPath(roundedRect: NSRect(x: r.midX - w / 2, y: r.midY - 1, width: w, height: 2), xRadius: 1, yRadius: 1).fill()
         }

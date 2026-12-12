@@ -17,6 +17,8 @@ final class Tab {
     var icon: String?
     var web: WKWebView?
     var loading = false
+    /// its page makes sound now (its dash a moving wave)
+    var playing = false
     /// when it was last looked at (it sleeps half an hour after)
     var seen = Date()
     /// what it takes to come back where it was, while it sleeps
