@@ -59,7 +59,8 @@
 			ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"],
 			.ytp-ad-overlay-container, .ytp-ad-image-overlay, .ytp-featured-product,
 			ytd-enforcement-message-view-model, tp-yt-paper-dialog:has(ytd-enforcement-message-view-model),
-			ytm-promoted-sparkles-web-renderer, ad-slot-renderer, ytm-companion-ad-renderer
+			ytm-promoted-sparkles-web-renderer, ad-slot-renderer, ytm-companion-ad-renderer,
+			body:has(ytd-enforcement-message-view-model) tp-yt-iron-overlay-backdrop
 			{ display: none !important; }
 		`);
 
@@ -77,6 +78,13 @@
 				'.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, .ytp-ad-skip-button-slot button'
 			))
 				button.click();
+			// a dialog's dark backdrop left over the page with no dialog shown in front of it (the popup hidden
+			// above) would take every click: out of the way until a dialog shows again
+			const dialogShown = [...document.querySelectorAll('tp-yt-paper-dialog')].some(
+				(d) => d.getClientRects().length > 0 && !d.querySelector('ytd-enforcement-message-view-model')
+			);
+			for (const backdrop of document.querySelectorAll('tp-yt-iron-overlay-backdrop'))
+				backdrop.style.display = dialogShown ? '' : 'none';
 			if (showing && video) {
 				if (!ad) [muted, rate] = [video.muted, video.playbackRate];
 				ad = true;
