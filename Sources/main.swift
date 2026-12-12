@@ -17,7 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "reload": .init(15, "r"), "favourite": .init(2, "d"), "video": .init(3, "f"),
             "pageFull": .init(3, "f", [.command, .shift]), "info": .init(34, "i", [.command, .shift]), "left": .init(123, "\u{F702}", []),
             "right": .init(124, "\u{F703}", []), "up": .init(126, "\u{F700}", []), "down": .init(125, "\u{F701}", []),
-            "enter": .init(36, "\r", []),
+            "enter": .init(36, "\r", []), "moveUp": .init(126, "\u{F700}", [.command, .shift]),
+            "moveDown": .init(125, "\u{F701}", [.command, .shift]),
         ])
         NSApp.appearance = NSAppearance(named: .darkAqua)
         NSApp.mainMenu = menu()
@@ -102,6 +103,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tabs.addItem(.separator())
         item(tabs, "Next Tab", "next-tab", "\t", .control)
         item(tabs, "Previous Tab", "prev-tab", "\t", [.control, .shift])
+        item(tabs, "Move Tab Up", "move-up", "\u{F700}", [.command, .shift])
+        item(tabs, "Move Tab Down", "move-down", "\u{F701}", [.command, .shift])
         bar.addItem(withTitle: "Tabs", action: nil, keyEquivalent: "").submenu = tabs
 
         let view = NSMenu(title: "View")

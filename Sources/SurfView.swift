@@ -399,6 +399,16 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
     private var lastIn: [Bool: Int] = [:]
 
+    /// ⌘⇧↑ / ⌘⇧↓: the open tab traded with the one above / below it in its column (favourites or the others)
+    func moveTab(_ d: Int) {
+        guard let c = current, !searching else { return }
+        let column = tabs.indices.filter { tabs[$0].favorite == c.favorite }
+        guard let at = column.firstIndex(where: { tabs[$0].id == c.id }), column.indices.contains(at + d) else { return }
+        tabs.swapAt(column[at], column[at + d])
+        keep()
+        refreshDashes()
+    }
+
     /// ⇧ + an arrow: the tab above / below, or the other column
     private func walk(_ key: String, takeKeys: Bool) {
         switch key {
@@ -752,6 +762,8 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         case "favo": toggleFavorite(active)
         case "next-tab": cycle(1)
         case "prev-tab": cycle(-1)
+        case "move-up": moveTab(-1)
+        case "move-down": moveTab(1)
         case "back": current?.web?.goBack()
         case "forward": current?.web?.goForward()
         case "reload": current?.web?.reload()
