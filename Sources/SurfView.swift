@@ -698,7 +698,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         let n = tabs.count, f = favorites.count
         let shortcuts: [(String, String)] = [
             ("⌘ N", "New window (its own tabs)"), ("⌘ T", "New tab"), ("⌘ L", "Edit address"), ("⌘ ⇧ W", "Close tab"),
-            ("⌘ D", "Favourite"), ("⌘ [ / ⌘ ]", "Back / forward"), ("⌘ R", "Reload"), ("⌘ F", "Video fills the page"),
+            ("⇧ ⌘ D", "Favourite"), ("⌘ [ / ⌘ ]", "Back / forward"), ("⌘ R", "Reload"), ("⌘ F", "Video fills the page"),
             ("⇧ ↑ / ⇧ ↓", "Previous / next tab"), ("⇧ ← / ⇧ →", "Favourites / other tabs"), ("⌘ ⇧ F", "Page fills the window"),
             ("⌘ I", "Info"), ("Right click", "Tab actions"),
         ]
