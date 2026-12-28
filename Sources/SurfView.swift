@@ -843,17 +843,30 @@ final class Dashes: Flipped, HintShaped {
 
     override func layout() {
         super.layout()
-        scroll.frame = bounds
         relayout()
     }
 
+    /// the open one last brought to the middle: the wheel moves the column freely till another is opened
+    private var followed: Int?
+    private var followedIn = NSSize.zero
+
     private func relayout() {
         let h = CGFloat(items.count) * 16 + 24
+        // many: only the middle half of the column shown, the dashes beyond it fading out, the open one kept in
+        // its middle
+        let shown = min(h, bounds.height * 0.5)
+        scroll.frame = NSRect(x: 0, y: (bounds.height - shown) / 2, width: bounds.width, height: shown)
         doc.frame = NSRect(x: 0, y: 0, width: scroll.contentSize.width, height: max(h, scroll.contentSize.height))
         doc.removeAllToolTips()
         for (i, item) in items.enumerated() { doc.addToolTip(rect(i), owner: item.title as NSString, userData: nil) }
         doc.needsDisplay = true
         scroll.update()
+        let on = items.firstIndex { $0.on }
+        if on != followed || bounds.size != followedIn {
+            followed = on
+            followedIn = bounds.size
+            if let on { center(on) }
+        }
         // a page loading: its dash breathes; one making sound: its dash a moving wave
         let any = items.contains { $0.loading || $0.playing }
         if any && breathe == nil {
@@ -868,6 +881,14 @@ final class Dashes: Flipped, HintShaped {
         }
     }
 
+    /// a dash brought to the middle of the part shown
+    private func center(_ i: Int) {
+        let most = max(0, doc.frame.height - scroll.contentSize.height)
+        let y = min(max(0, rect(i).midY - scroll.contentSize.height / 2), most)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
     /// the dashes in the middle of the column
     private var top: CGFloat { max(12, (doc.bounds.height - CGFloat(items.count) * 16) / 2) }
 
@@ -876,7 +897,7 @@ final class Dashes: Flipped, HintShaped {
     /// the dashes, for the hints' frame
     var hintRect: NSRect {
         guard !items.isEmpty else { return .zero }
-        let r = convert(rect(0).union(rect(items.count - 1)), from: doc).intersection(bounds)
+        let r = convert(rect(0).union(rect(items.count - 1)), from: doc).intersection(scroll.frame)
         return NSRect(x: r.midX - 14, y: r.minY, width: 28, height: r.height)
     }
 
