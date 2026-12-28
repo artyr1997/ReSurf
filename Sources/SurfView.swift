@@ -69,7 +69,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         info.action = { [weak self] in self?.openInfo() }
         info.title = "Info (⌘⇧I)"
         favo.action = { [weak self] in self?.toggleFavorite(self?.active) }
-        favo.title = "Favourite (⌘D)"
+        favo.title = "Favourite (⇧⌘D)"
         fullButton.action = { [weak self] in self?.toggleFull() }
         fullButton.title = "Page fills the window (⌘⇧F)"
         card.wantsLayer = true
@@ -77,7 +77,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         addSubview(card)
         addSubview(stage)
         for b in [nova, info, favo, fullButton] { addSubview(b) }
-        Hints.mark(left, "Favourites", "Your favourite tabs, a dash each, the one shown longer. A click shows one; ⌘D makes the tab a favourite.")
+        Hints.mark(left, "Favourites", "Your favourite tabs, a dash each, the one shown longer. A click shows one; ⇧⌘D makes the tab a favourite.")
         Hints.mark(right, "Tabs", "Your other tabs, a dash each. A click shows one; ⌘T a new one, ⌃Tab the next.")
         Hints.mark(titleButton, "Title", "The page's name. A click writes another address in its place.")
         Hints.mark(pathButton, "Address", "Where the page is. < and > back and forward (⌘[ ⌘]).")
