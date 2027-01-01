@@ -55,7 +55,7 @@
 			margin: 0 !important; padding: 0 !important; height: 100% !important; overflow: hidden !important;
 			background: transparent !important; color: var(--text) !important;
 		}
-		html.resurf-search body > :not(#resurf-search):not(#resurf-kinds) { display: none !important; }
+		html.resurf-search body > :not(#resurf-search):not(#resurf-kinds):not(#resurf-pictures):not(#resurf-line) { display: none !important; }
 		/* the list scrolls in a box that fades out at its top and bottom, as the lists in the Re apps do */
 		#resurf-search {
 			position: fixed; inset: 0 24px; overflow-y: auto; scrollbar-width: none;
@@ -104,6 +104,41 @@
 			--ink: rgba(255, 255, 255, 0.8); color-scheme: dark;
 		}
 		html.resurf-glass #resurf-search, html.resurf-glass #resurf-search .re-site { font-family: 'M PLUS 1p', sans-serif; }
+		/* the pictures beside the links (⌘H puts them away): the links on the left, a short line, the pictures
+		   on the right, the line as far from each as the list is from the window's side (--line, --gap: split()) */
+		html.resurf-pics #resurf-search { left: var(--gap); right: calc(100% - var(--line) + var(--gap)); }
+		html.resurf-pics #resurf-search > div { max-width: none; margin: 0; padding: 48px 0 64px; }
+		#resurf-pictures, #resurf-line { display: none; }
+		html.resurf-pics #resurf-pictures {
+			display: block; position: fixed; top: 0; bottom: 0; left: calc(var(--line) + var(--gap)); right: var(--gap);
+			overflow-y: auto; scrollbar-width: none;
+			-webkit-mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+		}
+		#resurf-pictures::-webkit-scrollbar { display: none; }
+		#resurf-pictures ul { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 48px 0 64px; list-style: none; }
+		/* rows of the same height, each filled across; the last one left as it is */
+		#resurf-pictures ul::after { content: ''; flex: 10 1 0; }
+		#resurf-pictures li { flex: 1 1 auto; height: 132px; animation: re-rise 0.8s ease both; animation-delay: calc(var(--i, 0) * 0.08s); }
+		@media (prefers-reduced-motion: reduce) { #resurf-pictures li { animation: none; } }
+		#resurf-pictures a { display: block; height: 100%; outline: none; transition: opacity 200ms ease; }
+		#resurf-pictures img { display: block; width: 100%; height: 100%; min-width: 80px; object-fit: cover; border-radius: 6px; }
+		#resurf-pictures a:hover { opacity: 0.75; }
+		#resurf-pictures .re-none { margin: 48px 0; text-align: center; font-size: 15px; opacity: 0.5; }
+		/* the line: as the one between a list and what is shown in the other Re apps, 2 wide, 128 tall, in the
+		   middle of the height; dragged across (a double click puts it back), or ⌃⇧← / ⌃⇧→ */
+		html.resurf-pics #resurf-line {
+			display: block; position: fixed; z-index: 2; left: calc(var(--line) - 7px); width: 14px;
+			top: calc(50% - 64px); height: 128px; cursor: col-resize;
+		}
+		#resurf-line::after {
+			content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--line); opacity: 0.5;
+		}
+		html.resurf-glass #resurf-line::after { background: rgba(255, 255, 255, 0.25); opacity: 1; }
+		@media (max-width: 687px), (max-height: 471px) {
+			html.resurf-pics #resurf-search { inset: 0 16px; }
+			html.resurf-pics #resurf-search > div { max-width: 1040px; margin: 0 auto; padding: 48px 16px 64px; }
+			html.resurf-pics #resurf-pictures, html.resurf-pics #resurf-line { display: none; }
+		}
 		html.resurf-glass #resurf-search li.re-on .re-title {
 			background: none; color: var(--text); text-decoration: underline;
 			text-decoration-thickness: 1.5px; text-underline-offset: 0.3em;
@@ -176,9 +211,31 @@
 	}
 
 
-	// pictures: Google's thumbnails (inline data or encrypted-tbn), each with the page it comes from
-
-	// Marginalia's, as lib.rs got them
+	// pictures: Google's thumbnails (inline data or encrypted-tbn), each with the page it comes from (its
+	// block's data-lpage), read out of Google's Images page for the same words
+	function findPictures(doc = document) {
+		const root = resultsRoot(doc);
+		const seen = new Set();
+		const found = [];
+		for (const img of root.querySelectorAll('img')) {
+			const src = img.currentSrc || img.src || '';
+			if (!/^(data:image\/(jpeg|png|webp|gif)|https:\/\/encrypted-tbn)/.test(src) || seen.has(src)) continue;
+			// not the sites' little icons
+			if (img.getBoundingClientRect().width < 60 && (img.naturalWidth || 0) < 60) continue;
+			const box = img.closest('[data-lpage]');
+			let href = box?.getAttribute('data-lpage') || '';
+			if (!href) {
+				const a = img.closest('a[href]');
+				href = a ? target(a) : '';
+			}
+			if (!isOut(href)) continue;
+			seen.add(src);
+			const w = img.naturalWidth || img.getBoundingClientRect().width || 1;
+			const h = img.naturalHeight || img.getBoundingClientRect().height || 1;
+			found.push({ href, src, title: img.alt || '', ratio: w / h });
+		}
+		return found;
+	}
 
 	const find = findPages;
 	const enough = 3;
@@ -251,20 +308,114 @@
 		// the early buttons give way to these (in the same moment, nothing blinks)
 		early?.remove();
 		early = null;
-		document.body.append(main, side);
+		const { pane, line } = pictures();
+		document.body.append(main, side, pane, line);
 		// Google's scripts may redraw the body later: ours stays
 		new MutationObserver(() => {
-			if (!main.isConnected) document.body.append(main);
-			if (!side.isConnected) document.body.append(side);
+			for (const el of [main, side, pane, line]) if (!el.isConnected) document.body.append(el);
 		}).observe(document.documentElement, { childList: true, subtree: true });
 		finishRender(main, items, prevAt, nextAt);
 		endless(main, items, results);
 	}
 
+	// ── the pictures beside the links, and the line between them ──
+
+	const store = (key, value) => {
+		try {
+			value === null ? localStorage.removeItem(key) : localStorage.setItem(key, String(value));
+		} catch {}
+	};
+	const stored = (key) => {
+		try {
+			return localStorage.getItem(key);
+		} catch {
+			return null;
+		}
+	};
+	// where the line stands, as a share of the page's width: a little left of the middle, the pictures wider
+	const PLAIN = 0.42;
+	let share = Number(stored('resurf.split')) || PLAIN;
+	/** the line and the gaps put where the share says: as far from the line to each side as from the window's
+	 * side to the list (the other Re apps' spacing), neither side narrower than it can be */
+	function split() {
+		const W = innerWidth;
+		const gap = Math.max(28, (W / 2) * 0.1);
+		const least = 2 * gap + 140;
+		const at = W > 2 * least ? Math.min(Math.max(W * share, least), W - least) : W / 2;
+		document.documentElement.style.setProperty('--gap', gap + 'px');
+		document.documentElement.style.setProperty('--line', at + 'px');
+	}
+	const setShare = (s) => {
+		share = Math.min(Math.max(s, 0.15), 0.8);
+		store('resurf.split', share);
+		split();
+	};
+	const showPictures = (on) => {
+		document.documentElement.classList.toggle('resurf-pics', on);
+		store('resurf.pictures', on ? null : 'off');
+	};
+	// ⌘H (ReSurf): the pictures away, the links the whole width, or back
+	window.__resurfPictures = () => showPictures(!document.documentElement.classList.contains('resurf-pics'));
+
+	function pictures() {
+		const pane = document.createElement('div');
+		pane.id = 'resurf-pictures';
+		const ul = document.createElement('ul');
+		pane.append(ul);
+		const line = document.createElement('div');
+		line.id = 'resurf-line';
+		split();
+		addEventListener('resize', split);
+		showPictures(stored('resurf.pictures') !== 'off');
+		line.addEventListener('mousedown', (e) => {
+			e.preventDefault();
+			const move = (m) => setShare(m.clientX / innerWidth);
+			const up = () => {
+				removeEventListener('mousemove', move, true);
+				removeEventListener('mouseup', up, true);
+			};
+			addEventListener('mousemove', move, true);
+			addEventListener('mouseup', up, true);
+		});
+		line.addEventListener('dblclick', () => {
+			store('resurf.split', null);
+			share = PLAIN;
+			split();
+		});
+		// Google's Images page for the same words, read out of sight; each picture opens the page it is from
+		const p = new URLSearchParams(params);
+		p.set('udm', '2');
+		p.delete('start');
+		readPage(location.href.split('?')[0] + '?' + p.toString(), findPictures, 6).then((found) => {
+			for (const [i, r] of found.entries()) {
+				const li = document.createElement('li');
+				li.style.setProperty('--i', String(Math.min(i, 24)));
+				// as wide as the picture is at the row's height, so the rows fill across without cutting much
+				li.style.flexBasis = Math.round(132 * Math.min(Math.max(r.ratio || 1, 0.6), 2.4)) + 'px';
+				const a = document.createElement('a');
+				a.href = r.href;
+				a.title = r.title || site(r.href);
+				const img = document.createElement('img');
+				img.src = r.src;
+				img.alt = r.title;
+				a.append(img);
+				li.append(a);
+				ul.append(li);
+			}
+			if (!found.length) {
+				const none = document.createElement('p');
+				none.className = 're-none';
+				none.textContent = 'No pictures.';
+				pane.append(none);
+			}
+		});
+		return { pane, line };
+	}
+
 	/** Google's page at `url`, opened out of sight (an iframe of the same site: Google draws its results with
 	 * its scripts, so a page only fetched has none), its results read once they stop coming; then it goes.
 	 * Sandboxed: it can't take the tab away. */
-	function readPage(url) {
+	function readPage(url, finder = findPages, least = enough) {
 		return new Promise((resolve) => {
 			const f = document.createElement('iframe');
 			f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
@@ -278,9 +429,9 @@
 			const look = () => {
 				let found = [];
 				try {
-					if (f.contentDocument?.body) found = findPages(f.contentDocument);
+					if (f.contentDocument?.body) found = finder(f.contentDocument);
 				} catch {}
-				still = found.length >= enough && found.length === last ? still + 1 : 0;
+				still = found.length >= least && found.length === last ? still + 1 : 0;
 				last = found.length;
 				if (still >= 2 || Date.now() - begun > 8000) {
 					f.remove();
@@ -383,6 +534,13 @@
 			all[chosen].scrollIntoView({ block: 'nearest' });
 		};
 		addEventListener('keydown', (e) => {
+			// ⌃⇧← / ⌃⇧→: the line between the links and the pictures a step that way
+			if (e.ctrlKey && e.shiftKey && !e.metaKey && !e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+				if (document.documentElement.classList.contains('resurf-pics')) setShare(share + (e.key === 'ArrowRight' ? 0.02 : -0.02));
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				return;
+			}
 			// Google's own (hidden) search box may hold the focus: only a field of ours would keep the keys
 			if (e.metaKey || e.ctrlKey || e.altKey) return;
 			const field = document.activeElement;

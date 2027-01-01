@@ -617,7 +617,12 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
         right.isHidden = !sides
 
         let page: NSRect
-        if fullShown { page = bounds.insetBy(dx: 6, dy: 6) } else if small { page = NSRect(x: 36, y: 44, width: W - 72, height: H - 88) } else {
+        if fullShown { page = bounds.insetBy(dx: 6, dy: 6) } else if small { page = NSRect(x: 36, y: 44, width: W - 72, height: H - 88) } else if results {
+            // results on the glass: from the tabs' dashes to the tabs' dashes, as the lists in the other Re apps
+            // (the line between the links and the pictures, search.js, as far from each)
+            let edge = Spacing.column(W) + 29
+            page = NSRect(x: edge, y: Spacing.innerTop(H), width: W - 2 * edge, height: H - 2 * Spacing.innerTop(H))
+        } else {
             page = Spacing.content(W, H)
         }
         if !fullMoving {
@@ -700,7 +705,7 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
             ("⌘ N", "New window (its own tabs)"), ("⌘ T", "New tab"), ("⌘ L", "Edit address"), ("⌘ ⇧ W", "Close tab"),
             ("⇧ ⌘ D", "Favourite"), ("⌘ [ / ⌘ ]", "Back / forward"), ("⌘ R", "Reload"), ("⌘ F", "Video fills the page"),
             ("⇧ ↑ / ⇧ ↓", "Previous / next tab"), ("⇧ ← / ⇧ →", "Favourites / other tabs"), ("⌘ ⇧ F", "Page fills the window"),
-            ("⌘ I", "Info"), ("Right click", "Tab actions"),
+            ("⌘ H", "Pictures beside the results"), ("⌘ I", "Info"), ("Right click", "Tab actions"),
         ]
         let rows = shortcuts.map { k, d -> [NSView] in
             [label(tx(k), Fonts.buttons(13), NSColor(white: 1, alpha: 0.8 * 0.85), kern: 1.3, align: .right),
@@ -819,6 +824,14 @@ final class SurfView: Flipped, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
     }
 
     func focusChanged(_ focused: Bool) { marks.focused = focused }
+
+    /// ⌘H on a page of results: the pictures beside the links put away (the links the whole width), or back
+    /// (search.js keeps which). Whether it was taken: elsewhere ⌘H hides the app, as it does.
+    func togglePictures() -> Bool {
+        guard results, popup == nil, let web = current?.web else { return false }
+        web.evaluateJavaScript("window.__resurfPictures?.()")
+        return true
+    }
 }
 
 /// a column of tabs as ReDesk's wallpapers: a dash each, the open one long and strong, the others short and faint

@@ -135,6 +135,7 @@ final class Lang {
         "Page fills the window": "ページをウィンドウいっぱいに",
         "E-ink": "電子ペーパー",
         "Info": "情報",
+        "Pictures beside the results": "検索結果の横に画像",
         "Right click": "右クリック",
         "Tab actions": "タブの操作",
         "WebKit · Google Search · no history kept": "WebKit · Google検索 · 履歴は残しません",

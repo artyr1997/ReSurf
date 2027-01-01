@@ -287,6 +287,8 @@ final class ReApp: NSApplication {
     private var hiding = false
 
     override func hide(_ sender: Any?) {
+        // ⌘H on a page of search results: its pictures, not the app
+        if !hiding, let e = currentEvent, e.type == .keyDown, (keyWindow as? SurfWindow)?.main.togglePictures() == true { return }
         if hiding { return super.hide(sender) }
         hiding = true
         Fade.windows(windows.filter(\.isVisible), to: 0) { [weak self] in
