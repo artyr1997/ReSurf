@@ -121,7 +121,7 @@
 		#resurf-pictures li { flex: 1 1 auto; height: 132px; animation: re-rise 0.8s ease both; animation-delay: calc(var(--i, 0) * 0.08s); }
 		@media (prefers-reduced-motion: reduce) { #resurf-pictures li { animation: none; } }
 		#resurf-pictures a { display: block; height: 100%; outline: none; transition: opacity 200ms ease; }
-		#resurf-pictures img { display: block; width: 100%; height: 100%; min-width: 80px; object-fit: cover; border-radius: 6px; }
+		#resurf-pictures img { display: block; width: 100%; height: 100%; min-width: 80px; object-fit: cover; }
 		#resurf-pictures a:hover { opacity: 0.75; }
 		/* a picture taken: large in the pictures' place, what it is under it (as a file chosen in ReFile: its
 		   picture, then each name small and spaced with its value beside it); a click on it opens its page */
@@ -134,7 +134,7 @@
 		}
 		#resurf-view img {
 			display: block; max-width: 100%; max-height: calc(100vh - 340px); min-height: 0; object-fit: contain;
-			border-radius: 6px; cursor: pointer; flex: 0 1 auto;
+			cursor: pointer; flex: 0 1 auto;
 		}
 		#resurf-view dl {
 			display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 24px; align-items: baseline;
@@ -253,7 +253,7 @@
 				return w;
 			}
 		};
-		const head = /\[[01],"([\w-]+)",\["https:[^"]+",\d+,\d+\],\["(https?:[^"]+)",(\d+),(\d+)\]/g;
+		const head = /\[[01],"([\w-]+)",\["(https:[^"]+)",(\d+),(\d+)\],\["(https?:[^"]+)",(\d+),(\d+)\]/g;
 		let m;
 		while ((m = head.exec(code))) {
 			if (out.has(m[1])) continue;
@@ -264,7 +264,8 @@
 			const site = rest.match(/"2000":\[null,"([^"]*)","([^"]*)"\]/);
 			const page = rest.match(/"2003":\[null,"[^"]*","([^"]*)","([^"]*)"/);
 			out.set(m[1], {
-				full: word(m[2]), height: Number(m[3]), width: Number(m[4]),
+				thumb: word(m[2]), thumbRatio: Number(m[4]) / Number(m[3]) || 0,
+				full: word(m[5]), height: Number(m[6]), width: Number(m[7]),
 				host: site ? word(site[1]) : '', weight: site ? word(site[2]) : '',
 				page: page ? word(page[1]) : '', title: page ? word(page[2]) : '',
 			});
@@ -276,29 +277,27 @@
 		const root = resultsRoot(doc);
 		const seen = new Set();
 		const found = [];
-		let details = null;
-		for (const img of root.querySelectorAll('img')) {
-			const src = img.currentSrc || img.src || '';
-			if (!/^(data:image\/(jpeg|png|webp|gif)|https:\/\/encrypted-tbn)/.test(src) || seen.has(src)) continue;
-			// not the sites' little icons
-			if (img.getBoundingClientRect().width < 60 && (img.naturalWidth || 0) < 60) continue;
-			const box = img.closest('[data-lpage]');
-			let href = box?.getAttribute('data-lpage') || '';
-			if (!href) {
-				const a = img.closest('a[href]');
-				href = a ? target(a) : '';
-			}
+		const details = pictureDetails(doc);
+		const usable = (src) => /^(data:image\/(jpeg|png|webp|gif)|https:\/\/encrypted-tbn)/.test(src);
+		// each picture's block (data-lpage: the page it is on); those further down not drawn yet (Google puts
+		// them in as they scroll into sight): their thumbnails out of the page's data
+		for (const box of root.querySelectorAll('[data-lpage]')) {
+			const href = box.getAttribute('data-lpage') || '';
 			if (!isOut(href)) continue;
-			seen.add(src);
-			const w = img.naturalWidth || img.getBoundingClientRect().width || 1;
-			const h = img.naturalHeight || img.getBoundingClientRect().height || 1;
-			details ??= pictureDetails(doc);
-			const more = details.get(box?.getAttribute('data-docid') || '') || {};
+			const more = details.get(box.getAttribute('data-docid') || '') || {};
+			// the picture: the first one in it (the site's little icon comes after)
+			const img = box.querySelector('img');
+			const drawn = img ? img.currentSrc || img.src || '' : '';
+			const src = usable(drawn) && (img.getBoundingClientRect().width >= 60 || (img.naturalWidth || 0) >= 60) ? drawn : more.thumb || '';
+			if (!src || seen.has(href + src)) continue;
+			seen.add(href + src);
+			const w = (usable(drawn) && (img.naturalWidth || img.getBoundingClientRect().width)) || 0;
+			const h = (usable(drawn) && (img.naturalHeight || img.getBoundingClientRect().height)) || 0;
 			// the title and the site's name as Google writes them under the picture
-			const words = box ? [...box.querySelectorAll('div, span')].filter((el) => el.children.length === 0).map(text).filter(Boolean) : [];
+			const words = [...box.querySelectorAll('div, span')].filter((el) => el.children.length === 0).map(text).filter(Boolean);
 			found.push({
-				href, src, ratio: w / h, ...more,
-				title: more.title || words[0] || img.alt || '',
+				href, src, ...more, ratio: w && h ? w / h : more.thumbRatio || (more.width && more.height ? more.width / more.height : 1),
+				title: more.title || words[0] || img?.alt || '',
 				// the site's name: the last of the words under it (the first is the page's title)
 				name: words.length > 1 ? words[words.length - 1] : '',
 			});
@@ -535,11 +534,18 @@
 			e.preventDefault();
 			e.stopImmediatePropagation();
 		}, true);
-		readPage(location.href.split('?')[0] + '?' + p.toString(), findPictures, 6).then((found) => {
-			shown = found;
-			for (const [i, r] of found.entries()) {
+		const known = new Set();
+		/** pictures put at the grid's end (the ones already in it left out); how many were new */
+		const add = (found) => {
+			const fresh = found.filter((r) => !known.has(r.href) && !known.has(r.src));
+			const from = shown.length;
+			for (const [k, r] of fresh.entries()) {
+				const i = from + k;
+				known.add(r.href);
+				known.add(r.src);
+				shown.push(r);
 				const li = document.createElement('li');
-				li.style.setProperty('--i', String(Math.min(i, 24)));
+				li.style.setProperty('--i', String(Math.min(k, 24)));
 				// as wide as the picture is at the row's height, so the rows fill across without cutting much
 				li.style.flexBasis = Math.round(132 * Math.min(Math.max(r.ratio || 1, 0.6), 2.4)) + 'px';
 				const a = document.createElement('a');
@@ -557,12 +563,45 @@
 				li.append(a);
 				ul.append(li);
 			}
+			return fresh.length;
+		};
+		// Google's Images pages one after another (start=10, 20 …, as its own next link counts them, each
+		// bringing about a hundred): the next read ahead, out of sight, and put in as the grid scrolls near its
+		// end, as the links go on; until a couple of pages in a row bring nothing new
+		const page = (start) => {
+			const q = new URLSearchParams(p);
+			if (start) q.set('start', String(start));
+			return readPage(location.href.split('?')[0] + '?' + q.toString(), findPictures, 6);
+		};
+		let next = 10;
+		let coming = null;
+		let loading = false;
+		let ended = false;
+		let empty = 0;
+		const near = () => pane.scrollTop + pane.clientHeight > pane.scrollHeight - 1200;
+		async function more() {
+			if (loading || ended || !coming || !near()) return;
+			loading = true;
+			const found = await coming.catch(() => []);
+			empty = add(found) ? 0 : empty + 1;
+			next += 10;
+			if (empty >= 2 || next > 400) ended = true;
+			coming = ended ? null : page(next);
+			loading = false;
+			setTimeout(more, 60);
+		}
+		page(0).then((found) => {
+			add(found);
 			if (!found.length) {
 				const none = document.createElement('p');
 				none.className = 're-none';
 				none.textContent = 'No pictures.';
 				pane.append(none);
+				return;
 			}
+			coming = page(next);
+			pane.addEventListener('scroll', more, { passive: true });
+			const every = setInterval(() => (pane.isConnected && !ended ? more() : ended && clearInterval(every)), 700);
 		});
 		return { pane, line, view };
 	}
