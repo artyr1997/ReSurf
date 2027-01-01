@@ -76,6 +76,7 @@ Native Swift and AppKit. Runs on **macOS 13 Ventura or later**, on Apple silicon
 | ← / → | previous / next page |
 | ↑ / ↓, ↩ | choose, open |
 | ⌘H | pictures beside the links, or the links alone |
+| click a picture | large, with its title, site, size and link under it; click it again for its page (← / → the next, Esc back) |
 | ⌃⇧← / ⌃⇧→ | the line between them (or drag it; a double click puts it back) |
 
 With [re: desk](https://github.com/artyr1997/ReDesk) running, every key here can be set to your own in its keys sheet (⌘/).

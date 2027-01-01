@@ -55,7 +55,7 @@
 			margin: 0 !important; padding: 0 !important; height: 100% !important; overflow: hidden !important;
 			background: transparent !important; color: var(--text) !important;
 		}
-		html.resurf-search body > :not(#resurf-search):not(#resurf-kinds):not(#resurf-pictures):not(#resurf-line) { display: none !important; }
+		html.resurf-search body > :not(#resurf-search):not(#resurf-kinds):not(#resurf-pictures):not(#resurf-line):not(#resurf-view) { display: none !important; }
 		/* the list scrolls in a box that fades out at its top and bottom, as the lists in the Re apps do */
 		#resurf-search {
 			position: fixed; inset: 0 24px; overflow-y: auto; scrollbar-width: none;
@@ -123,6 +123,34 @@
 		#resurf-pictures a { display: block; height: 100%; outline: none; transition: opacity 200ms ease; }
 		#resurf-pictures img { display: block; width: 100%; height: 100%; min-width: 80px; object-fit: cover; border-radius: 6px; }
 		#resurf-pictures a:hover { opacity: 0.75; }
+		/* a picture taken: large in the pictures' place, what it is under it (as a file chosen in ReFile: its
+		   picture, then each name small and spaced with its value beside it); a click on it opens its page */
+		#resurf-view { display: none; }
+		html.resurf-pics.resurf-viewing #resurf-pictures { visibility: hidden; }
+		html.resurf-pics.resurf-viewing #resurf-view {
+			display: flex; position: fixed; top: 0; bottom: 0; left: calc(var(--line) + var(--gap)); right: var(--gap);
+			flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 48px 0;
+			box-sizing: border-box; animation: re-rise 0.5s ease both;
+		}
+		#resurf-view img {
+			display: block; max-width: 100%; max-height: calc(100vh - 340px); min-height: 0; object-fit: contain;
+			border-radius: 6px; cursor: pointer; flex: 0 1 auto;
+		}
+		#resurf-view dl {
+			display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 24px; align-items: baseline;
+			margin: 0; max-width: 100%; flex: none;
+		}
+		#resurf-view dt {
+			font: 400 12px/18px 'Noto Sans JP', sans-serif; letter-spacing: 0.3em; text-transform: uppercase;
+			color: var(--text); opacity: 0.55;
+		}
+		#resurf-view dd {
+			margin: 0; font: 400 16px/23px 'M PLUS 1p', sans-serif; color: var(--text);
+			overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+		}
+		#resurf-view dd a { color: inherit; text-decoration: none; }
+		#resurf-view dd a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+		@media (prefers-reduced-motion: reduce) { #resurf-view { animation: none !important; } }
 		#resurf-pictures .re-none { margin: 48px 0; text-align: center; font-size: 15px; opacity: 0.5; }
 		/* the line: as the one between a list and what is shown in the other Re apps, 2 wide, 128 tall, in the
 		   middle of the height; dragged across (a double click puts it back), or ⌃⇧← / ⌃⇧→ */
@@ -137,7 +165,7 @@
 		@media (max-width: 687px), (max-height: 471px) {
 			html.resurf-pics #resurf-search { inset: 0 16px; }
 			html.resurf-pics #resurf-search > div { max-width: 1040px; margin: 0 auto; padding: 48px 16px 64px; }
-			html.resurf-pics #resurf-pictures, html.resurf-pics #resurf-line { display: none; }
+			html.resurf-pics #resurf-pictures, html.resurf-pics #resurf-line, html.resurf-pics #resurf-view { display: none !important; }
 		}
 		html.resurf-glass #resurf-search li.re-on .re-title {
 			background: none; color: var(--text); text-decoration: underline;
@@ -213,10 +241,42 @@
 
 	// pictures: Google's thumbnails (inline data or encrypted-tbn), each with the page it comes from (its
 	// block's data-lpage), read out of Google's Images page for the same words
+	/** What Google keeps of each picture in its page's scripts, by its id: the picture itself at full size and
+	 * its size, the site and the file's weight, the page it is on and that page's title */
+	function pictureDetails(doc) {
+		const out = new Map();
+		const code = [...doc.scripts].map((el) => el.textContent).join('\n');
+		const word = (w) => {
+			try {
+				return JSON.parse('"' + w + '"');
+			} catch {
+				return w;
+			}
+		};
+		const head = /\[[01],"([\w-]+)",\["https:[^"]+",\d+,\d+\],\["(https?:[^"]+)",(\d+),(\d+)\]/g;
+		let m;
+		while ((m = head.exec(code))) {
+			if (out.has(m[1])) continue;
+			// the rest of it: up to the next picture's
+			let rest = code.slice(head.lastIndex, head.lastIndex + 4000);
+			const next = rest.search(/\[[01],"[\w-]+",\["https:/);
+			if (next > 0) rest = rest.slice(0, next);
+			const site = rest.match(/"2000":\[null,"([^"]*)","([^"]*)"\]/);
+			const page = rest.match(/"2003":\[null,"[^"]*","([^"]*)","([^"]*)"/);
+			out.set(m[1], {
+				full: word(m[2]), height: Number(m[3]), width: Number(m[4]),
+				host: site ? word(site[1]) : '', weight: site ? word(site[2]) : '',
+				page: page ? word(page[1]) : '', title: page ? word(page[2]) : '',
+			});
+		}
+		return out;
+	}
+
 	function findPictures(doc = document) {
 		const root = resultsRoot(doc);
 		const seen = new Set();
 		const found = [];
+		let details = null;
 		for (const img of root.querySelectorAll('img')) {
 			const src = img.currentSrc || img.src || '';
 			if (!/^(data:image\/(jpeg|png|webp|gif)|https:\/\/encrypted-tbn)/.test(src) || seen.has(src)) continue;
@@ -232,7 +292,16 @@
 			seen.add(src);
 			const w = img.naturalWidth || img.getBoundingClientRect().width || 1;
 			const h = img.naturalHeight || img.getBoundingClientRect().height || 1;
-			found.push({ href, src, title: img.alt || '', ratio: w / h });
+			details ??= pictureDetails(doc);
+			const more = details.get(box?.getAttribute('data-docid') || '') || {};
+			// the title and the site's name as Google writes them under the picture
+			const words = box ? [...box.querySelectorAll('div, span')].filter((el) => el.children.length === 0).map(text).filter(Boolean) : [];
+			found.push({
+				href, src, ratio: w / h, ...more,
+				title: more.title || words[0] || img.alt || '',
+				// the site's name: the last of the words under it (the first is the page's title)
+				name: words.length > 1 ? words[words.length - 1] : '',
+			});
 		}
 		return found;
 	}
@@ -308,11 +377,11 @@
 		// the early buttons give way to these (in the same moment, nothing blinks)
 		early?.remove();
 		early = null;
-		const { pane, line } = pictures();
-		document.body.append(main, side, pane, line);
+		const { pane, line, view } = pictures();
+		document.body.append(main, side, pane, line, view);
 		// Google's scripts may redraw the body later: ours stays
 		new MutationObserver(() => {
-			for (const el of [main, side, pane, line]) if (!el.isConnected) document.body.append(el);
+			for (const el of [main, side, pane, line, view]) if (!el.isConnected) document.body.append(el);
 		}).observe(document.documentElement, { childList: true, subtree: true });
 		finishRender(main, items, prevAt, nextAt);
 		endless(main, items, results);
@@ -352,6 +421,7 @@
 	};
 	const showPictures = (on) => {
 		document.documentElement.classList.toggle('resurf-pics', on);
+		if (!on) document.documentElement.classList.remove('resurf-viewing');
 		store('resurf.pictures', on ? null : 'off');
 	};
 	// ⌘H (ReSurf): the pictures away, the links the whole width, or back
@@ -386,7 +456,87 @@
 		const p = new URLSearchParams(params);
 		p.set('udm', '2');
 		p.delete('start');
+		const view = document.createElement('div');
+		view.id = 'resurf-view';
+		let shown = [];
+		let open = -1;
+		const close = () => {
+			open = -1;
+			document.documentElement.classList.remove('resurf-viewing');
+		};
+		const go = (r) => (location.href = r.href);
+		/** the i-th picture large, what it is under it; at full size once that has come (the small one till then) */
+		const look = (i) => {
+			if (i < 0 || i >= shown.length) return;
+			open = i;
+			const r = shown[i];
+			view.replaceChildren();
+			const big = document.createElement('img');
+			big.src = r.src;
+			big.alt = r.title;
+			big.title = site(r.href);
+			big.addEventListener('click', () => go(r));
+			// as large as the room lets it be, the small one drawn up to that size until the full one comes
+			const ratio = r.width && r.height ? r.width / r.height : r.ratio || 1;
+			big.dataset.ratio = String(ratio);
+			if (r.full) {
+				const full = new Image();
+				full.onload = () => open === i && (big.src = r.full);
+				full.src = r.full;
+			}
+			const dl = document.createElement('dl');
+			const row = (name, value, link) => {
+				if (!value) return;
+				const dt = document.createElement('dt');
+				dt.textContent = name;
+				const dd = document.createElement('dd');
+				if (link) {
+					const a = document.createElement('a');
+					a.href = link;
+					a.textContent = value;
+					dd.append(a);
+				} else dd.textContent = value;
+				dl.append(dt, dd);
+			};
+			row('Title', r.title);
+			row('Site', r.name || r.host || new URL(r.href).hostname.replace(/^www\./, ''));
+			row('Size', [r.width && r.height ? `${r.width} × ${r.height}` : '', r.weight].filter(Boolean).join(' · '));
+			row('Link', site(r.href), r.href);
+			view.append(big, dl);
+			fit();
+			// again from its start, as it rises
+			view.style.animation = 'none';
+			void view.offsetWidth;
+			view.style.animation = '';
+			document.documentElement.classList.add('resurf-viewing');
+			fit();
+		};
+		function fit() {
+			const big = view.querySelector('img');
+			if (!big) return;
+			const ratio = Number(big.dataset.ratio) || 1;
+			const room = view.clientWidth || innerWidth / 2;
+			const tall = Math.max(120, innerHeight - 340);
+			const w = Math.min(room, tall * ratio, Infinity);
+			big.style.width = Math.round(w) + 'px';
+			big.style.height = Math.round(w / ratio) + 'px';
+		}
+		addEventListener('resize', fit);
+		// a click beside the picture and what it is: back to them all
+		view.addEventListener('click', (e) => e.target === view && close());
+		// Esc back to them all; ← / → the picture before or after (not the page of links, while one is open)
+		addEventListener('keydown', (e) => {
+			if (open < 0 || !document.documentElement.classList.contains('resurf-viewing') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+			if (e.key === 'Escape') close();
+			else if (e.key === 'ArrowLeft') look(Math.max(0, open - 1));
+			else if (e.key === 'ArrowRight') look(Math.min(shown.length - 1, open + 1));
+			else if (e.key === 'Enter') go(shown[open]);
+			else return;
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		}, true);
 		readPage(location.href.split('?')[0] + '?' + p.toString(), findPictures, 6).then((found) => {
+			shown = found;
 			for (const [i, r] of found.entries()) {
 				const li = document.createElement('li');
 				li.style.setProperty('--i', String(Math.min(i, 24)));
@@ -399,6 +549,11 @@
 				img.src = r.src;
 				img.alt = r.title;
 				a.append(img);
+				// once: large, with what it is; a click on it then opens its page
+				a.addEventListener('click', (e) => {
+					e.preventDefault();
+					look(i);
+				});
 				li.append(a);
 				ul.append(li);
 			}
@@ -409,7 +564,7 @@
 				pane.append(none);
 			}
 		});
-		return { pane, line };
+		return { pane, line, view };
 	}
 
 	/** Google's page at `url`, opened out of sight (an iframe of the same site: Google draws its results with
