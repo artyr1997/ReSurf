@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // the distances from the windows' edges, as set with ReDesk's keys
         Spacing.start()
         Arrange.start()
+        Arrange.openAt = { [weak self] r in _ = self?.open(r, main: false) }
         Hints.start()
         // keys of one's own, as set in ReDesk's keys popup (⌘/)
         OwnKeys.start(app: "ReSurf", standard: [
